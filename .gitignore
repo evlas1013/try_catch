@@ -1,4 +1,19 @@
+# Dependencies & build
+node_modules/
+dist/
+dist-ssr/
+*.local
 
+# Environment & Firebase
+.env
+.env.local
+.env.*.local
+.firebase/
+
+# Editor & Legacy
+.vscode/*
+!.vscode/extensions.json
+_notes/
 *.xml
-trycatch-app/src/app/_notes/dwsync.xml
-trycatch-app/.env
+*.psd
+*.old1
