@@ -858,44 +858,115 @@ kbd {
   color: var(--accent);
 }
 
-/* Mode Switcher */
-.mode-switcher {
-  display: inline-flex;
-  padding: 0.25rem;
-  margin-top: 1.15rem;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--border-bright);
-  gap: 0.25rem;
-}
-
-.mode-tab {
+/* Big Analog Industrial Mode Toggle Switch */
+.analog-mode-deck {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.45rem 0.95rem;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--ink-muted);
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-transform: uppercase;
+  gap: 0.85rem;
+  margin-top: 1.25rem;
+  padding: 0.55rem 1rem;
+  border-radius: 5px;
+  background: linear-gradient(180deg, #1b211d 0%, #101412 100%);
+  border: 2px solid #2e3b33;
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.analog-mode-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: none;
+  border: none;
+  padding: 0.25rem 0.4rem;
+  color: #6b7280;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
   cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease,
-    border-color 0.15s ease;
+  transition: color 0.15s ease, text-shadow 0.15s ease;
 }
 
-.mode-tab:hover {
+.analog-mode-label.is-active {
   color: var(--phosphor);
+  text-shadow: 0 0 10px rgba(74, 222, 128, 0.5);
 }
 
-.mode-tab.is-active {
-  background: var(--phosphor-soft);
-  border-color: var(--phosphor);
-  color: var(--phosphor);
+.analog-mode-label.is-official-side.is-active {
+  color: var(--accent);
+  text-shadow: 0 0 10px rgba(251, 191, 36, 0.5);
+}
+
+.analog-toggle-switch {
+  position: relative;
+  width: 78px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 4px;
+  border: 2px solid #4b5563;
+  background: linear-gradient(180deg, #2b322e 0%, #151917 100%);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 3px 6px rgba(0, 0, 0, 0.6);
+}
+
+.toggle-plate-screw {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #6b7280;
+  border: 1px solid #090c0a;
+}
+
+.toggle-plate-screw.left {
+  left: 5px;
+}
+
+.toggle-plate-screw.right {
+  right: 5px;
+}
+
+.toggle-slot {
+  position: relative;
+  width: 44px;
+  height: 14px;
+  border-radius: 999px;
+  background: #050806;
+  border: 1px solid #374151;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.9);
+}
+
+.toggle-lever {
+  position: absolute;
+  top: 50%;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: radial-gradient(circle at 35% 35%, #e5e7eb, #6b7280 65%, #374151);
+  border: 1px solid #111827;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.75),
+    0 0 8px rgba(74, 222, 128, 0.45);
+  transition: left 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+}
+
+.analog-toggle-switch.is-official .toggle-lever {
+  left: 20px;
+  box-shadow:
+    0 2px 6px rgba(0, 0, 0, 0.75),
+    0 0 10px rgba(251, 191, 36, 0.65);
 }
 
 /* Rack Bay & Vacuum Tube Modules */
@@ -1006,6 +1077,18 @@ kbd {
   box-shadow:
     0 0 16px rgba(74, 222, 128, 0.28),
     inset 0 0 14px rgba(74, 222, 128, 0.1);
+}
+
+.tube-module.is-disabled .analog-dial,
+.tube-module.is-disabled .dial-step-btn,
+.tube-module.is-disabled .module-lock-switch {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.tube-module.is-disabled .module-lock-switch {
+  transform: none;
+  box-shadow: 0 2px 0 #090c0a;
 }
 
 .chassis-screw {
@@ -1158,17 +1241,24 @@ kbd {
 /* Analog Rotary Dial & Lock Switch */
 .tube-module-controls {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 0.55rem;
   padding-top: 0.15rem;
 }
 
 .dial-station {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
+  justify-content: space-between;
+  gap: 0.45rem;
+  width: 100%;
   cursor: ns-resize;
+}
+
+.dial-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
 }
 
 .dial-step-btn {
@@ -1308,54 +1398,83 @@ kbd {
 .module-lock-switch {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.32rem 0.55rem;
-  border-radius: 3px;
-  border: 1px solid #374151;
-  background: #0d120f;
-  color: #9ca3af;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
+  justify-content: space-between;
+  width: 100%;
+  gap: 0.45rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: 4px;
+  border: 1px solid #4b5563;
+  background: linear-gradient(180deg, #2d3531 0%, #1d2320 100%);
+  color: #d1d5db;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   cursor: pointer;
+  box-shadow:
+    0 4px 0 #090c0a,
+    0 5px 10px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    border-color 0.15s ease,
+    background 0.15s ease;
 }
 
 .module-lock-switch:hover {
-  border-color: var(--phosphor);
-  color: var(--phosphor);
+  border-color: #6b7280;
+  color: #ffffff;
+}
+
+.module-lock-switch:active {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #090c0a,
+    inset 0 2px 5px rgba(0, 0, 0, 0.65);
 }
 
 .module-lock-switch.is-locked {
-  border-color: var(--accent);
-  background: rgba(251, 191, 36, 0.14);
-  color: var(--accent);
+  transform: translateY(2px);
+  border-color: #d97706;
+  background: linear-gradient(180deg, #2a2112 0%, #1a150b 100%);
+  color: #fde68a;
+  box-shadow:
+    0 2px 0 #090c0a,
+    inset 0 2px 6px rgba(0, 0, 0, 0.65),
+    0 0 12px rgba(251, 191, 36, 0.18);
+}
+
+.chonky-btn-label {
+  flex: 1;
+  text-align: center;
 }
 
 .pilot-lamp {
-  width: 6px;
-  height: 6px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 5px rgba(34, 197, 94, 0.65);
-  animation: pilotStandby 1.8s steps(2, start) infinite;
+  background: radial-gradient(circle at 35% 35%, #374151, #111827);
+  border: 1px solid #090c0a;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8);
 }
 
 .module-lock-switch.is-locked .pilot-lamp {
-  background: #fbbf24;
-  box-shadow: 0 0 8px #fbbf24;
-  animation: none;
+  background: radial-gradient(circle at 35% 35%, #fef08a, #f59e0b);
+  border-color: #92400e;
+  box-shadow:
+    0 0 8px #fbbf24,
+    0 0 14px rgba(245, 158, 11, 0.7);
 }
 
 .tube-module.is-cycling .pilot-lamp {
-  background: #f97316;
+  background: radial-gradient(circle at 35% 35%, #fed7aa, #ea580c);
   box-shadow: 0 0 10px #f97316;
   animation: ledStrobe 0.16s steps(2, start) infinite;
 }
 
 .tube-module.is-transmitting .pilot-lamp {
-  background: #4ade80;
+  background: radial-gradient(circle at 35% 35%, #bbf7d0, #22c55e);
   box-shadow: 0 0 10px #4ade80;
-  animation: none;
 }
 
 /* Beefy 1/4" Guitar Patch Cables */
@@ -1539,6 +1658,86 @@ kbd {
   color: var(--ink-muted);
 }
 
+.mcguffinator-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.crunch-master-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.3rem;
+  border-radius: 4px;
+  border: 2px solid #f59e0b;
+  background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+  color: #fef3c7;
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow:
+    0 4px 0 #451a03,
+    0 0 16px rgba(245, 158, 11, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    filter 0.15s ease;
+}
+
+.crunch-master-btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+  box-shadow:
+    0 4px 0 #451a03,
+    0 0 22px rgba(251, 191, 36, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.crunch-master-btn:active:not(:disabled),
+.crunch-master-btn.is-running {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #451a03,
+    inset 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+.crunch-master-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  border-color: #4b5563;
+  background: #1f2937;
+  color: #9ca3af;
+  box-shadow: 0 2px 0 #090c0a;
+}
+
+.osc-live-assembly {
+  display: flex;
+  flex-direction: column;
+}
+
+.osc-assembly-header {
+  display: inline-block;
+  margin-bottom: 0.85rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.osc-seg-ready {
+  color: #4ade80;
+  text-shadow: 0 0 10px rgba(74, 222, 128, 0.5);
+}
+
+.osc-seg-wait {
+  color: #4b5563;
+  font-weight: 500;
+}
+
 .mcguffinator-status {
   font-size: 0.72rem;
   font-weight: 700;
@@ -1546,7 +1745,87 @@ kbd {
   color: var(--phosphor);
 }
 
-.mcguffinator-bus.is-cycling .mcguffinator-status {
+.mcguffinator-bus.is-cycling .mcguffinator-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.crunch-master-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.3rem;
+  border-radius: 4px;
+  border: 2px solid #f59e0b;
+  background: linear-gradient(180deg, #b45309 0%, #78350f 100%);
+  color: #fef3c7;
+  font-size: 0.84rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  box-shadow:
+    0 4px 0 #451a03,
+    0 0 16px rgba(245, 158, 11, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    filter 0.15s ease;
+}
+
+.crunch-master-btn:hover:not(:disabled) {
+  filter: brightness(1.12);
+  box-shadow:
+    0 4px 0 #451a03,
+    0 0 22px rgba(251, 191, 36, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.crunch-master-btn:active:not(:disabled),
+.crunch-master-btn.is-running {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 #451a03,
+    inset 0 2px 5px rgba(0, 0, 0, 0.55);
+}
+
+.crunch-master-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  border-color: #4b5563;
+  background: #1f2937;
+  color: #9ca3af;
+  box-shadow: 0 2px 0 #090c0a;
+}
+
+.osc-live-assembly {
+  display: flex;
+  flex-direction: column;
+}
+
+.osc-assembly-header {
+  display: inline-block;
+  margin-bottom: 0.85rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+}
+
+.osc-seg-ready {
+  color: #4ade80;
+  text-shadow: 0 0 10px rgba(74, 222, 128, 0.5);
+}
+
+.osc-seg-wait {
+  color: #4b5563;
+  font-weight: 500;
+}
+
+.mcguffinator-status {
   color: var(--accent);
 }
 
