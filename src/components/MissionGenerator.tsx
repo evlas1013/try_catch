@@ -82,15 +82,15 @@ interface CableGeometry {
 }
 
 const SLOT_CYCLE_STOP_MS: Record<LockableSlot, number> = {
-  subGenre: 260,
-  genre: 380,
-  character: 500,
-  twist: 620,
-  catchRule: 740,
-  prop: 860,
+  subGenre: 1000,
+  genre: 1960,
+  character: 2920,
+  twist: 3880,
+  catchRule: 4840,
+  prop: 5800,
 };
 
-const TRANSMIT_DURATION_MS = 380;
+const TRANSMIT_DURATION_MS = 1400;
 
 function pickRandom<T>(items: readonly T[]): T {
   return items[Math.floor(Math.random() * items.length)];
@@ -154,6 +154,7 @@ export function MissionGenerator({
   const [transmittingSlots, setTransmittingSlots] = useState<Partial<Record<LockableSlot, boolean>>>(
     {},
   );
+  const [assembledCount, setAssembledCount] = useState<number>(6);
   const [moduleReadouts, setModuleReadouts] = useState<Partial<Record<LockableSlot, string>>>({});
   const [dialAngles, setDialAngles] = useState<Record<LockableSlot, number>>({
     subGenre: 0,
@@ -174,7 +175,6 @@ export function MissionGenerator({
   const prevCodeRef = useRef<string | undefined>(activeDisplayMission?.code);
 
   useEffect(() => {
-    if (mode !== 'freeplay') return;
     const stage = stageRef.current;
     if (!stage) return;
 
@@ -322,6 +322,7 @@ export function MissionGenerator({
       const unlocked = SLOT_ORDER.filter((slot) => !(respectLocks && locks[slot]));
 
       setPhase('cycling');
+      setAssembledCount(0);
       const initCycle: Partial<Record<LockableSlot, boolean>> = {};
       for (const slot of unlocked) {
         initCycle[slot] = true;
@@ -346,26 +347,21 @@ export function MissionGenerator({
       timersRef.current.push(tickId);
 
       let maxStop = 0;
-      for (const slot of unlocked) {
+      SLOT_ORDER.forEach((slot, index) => {
         const stopAt = SLOT_CYCLE_STOP_MS[slot];
         if (stopAt > maxStop) maxStop = stopAt;
 
         const stopTimer = window.setTimeout(() => {
           setCyclingSlots((prev) => ({ ...prev, [slot]: false }));
           setTransmittingSlots((prev) => ({ ...prev, [slot]: true }));
+          setAssembledCount(index + 1);
         }, stopAt);
         timersRef.current.push(stopTimer);
-      }
+      });
 
-      // Locked modules also transmit their held signal once cycling finishes
       const allTransmitTimer = window.setTimeout(() => {
         window.clearInterval(tickId);
         setPhase('transmitting');
-        const allXmit: Partial<Record<LockableSlot, boolean>> = {};
-        for (const slot of SLOT_ORDER) {
-          allXmit[slot] = true;
-        }
-        setTransmittingSlots(allXmit);
       }, maxStop);
       timersRef.current.push(allTransmitTimer);
 
@@ -374,6 +370,7 @@ export function MissionGenerator({
         setCyclingSlots({});
         setTransmittingSlots({});
         setModuleReadouts({});
+        setAssembledCount(6);
       }, maxStop + TRANSMIT_DURATION_MS);
       timersRef.current.push(finishTimer);
     },
@@ -445,6 +442,7 @@ export function MissionGenerator({
     window.setTimeout(() => setCopiedLink(false), 1800);
   };
 
+  const rackMission = activeDisplayMission ?? mission;
   const moduleConfigs: {
     slot: LockableSlot;
     moduleCode: string;
@@ -456,47 +454,68 @@ export function MissionGenerator({
       slot: 'subGenre',
       moduleCode: 'MOD-01',
       label: 'Sub-Genre',
-      value: mission.subGenre,
-      counterText: `${mission.indices.subGenreIndex + 1}/${SUB_GENRES.length}`,
+      value: activeDisplayMission ? rackMission.subGenre : '---',
+      counterText: activeDisplayMission
+        ? `${rackMission.indices.subGenreIndex + 1}/${SUB_GENRES.length}`
+        : `--/${SUB_GENRES.length}`,
     },
     {
       slot: 'genre',
       moduleCode: 'MOD-02',
       label: 'Genre',
-      value: mission.genre,
-      counterText: `${mission.indices.genreIndex + 1}/${GENRES.length}`,
+      value: activeDisplayMission ? rackMission.genre : '---',
+      counterText: activeDisplayMission
+        ? `${rackMission.indices.genreIndex + 1}/${GENRES.length}`
+        : `--/${GENRES.length}`,
     },
     {
       slot: 'character',
       moduleCode: 'MOD-03',
       label: 'Character',
-      value: mission.character,
-      counterText: `${mission.indices.jobIndex + 1}/${JOBS.length}`,
+      value: activeDisplayMission ? rackMission.character : '---',
+      counterText: activeDisplayMission
+        ? `${rackMission.indices.jobIndex + 1}/${JOBS.length}`
+        : `--/${JOBS.length}`,
     },
     {
       slot: 'twist',
       moduleCode: 'MOD-04',
       label: 'Backstory Twist',
-      value: mission.twist,
-      counterText: `${mission.indices.traitTwoIndex + 1}/${TRAIT_TWOS.length}`,
+      value: activeDisplayMission ? rackMission.twist : '---',
+      counterText: activeDisplayMission
+        ? `${rackMission.indices.traitTwoIndex + 1}/${TRAIT_TWOS.length}`
+        : `--/${TRAIT_TWOS.length}`,
     },
     {
       slot: 'catchRule',
       moduleCode: 'MOD-05',
       label: 'The Catch',
-      value: mission.catchRule,
-      counterText: `${mission.indices.catchIndex + 1}/${THE_CATCHES.length}`,
+      value: activeDisplayMission ? rackMission.catchRule : '---',
+      counterText: activeDisplayMission
+        ? `${rackMission.indices.catchIndex + 1}/${THE_CATCHES.length}`
+        : `--/${THE_CATCHES.length}`,
     },
     {
       slot: 'prop',
       moduleCode: 'MOD-06',
       label: 'Mandatory Prop',
-      value: mission.prop,
-      counterText: `${mission.indices.propIndex + 1}/${PROPS.length}`,
+      value: activeDisplayMission ? rackMission.prop : '---',
+      counterText: activeDisplayMission
+        ? `${rackMission.indices.propIndex + 1}/${PROPS.length}`
+        : `--/${PROPS.length}`,
     },
   ];
 
   const isBusy = phase !== 'idle';
+  const canCrunch = mode === 'freeplay' || !officialMission;
+
+  const handleCrunch = () => {
+    if (mode === 'freeplay') {
+      onRegenerate();
+    } else if (!officialMission) {
+      onAcceptOfficial();
+    }
+  };
 
   return (
     <div className="generator-layout">
@@ -511,46 +530,65 @@ export function MissionGenerator({
           The Plot Cruncher™ mainframe.
         </p>
 
-        <div className="mode-switcher" role="tablist" aria-label="Generator mode">
+        {/* Big Analog Industrial Mode Switch */}
+        <div className="analog-mode-deck" role="group" aria-label="Generator mode switch">
           <button
             type="button"
-            role="tab"
-            aria-selected={mode === 'freeplay'}
-            className={`mode-tab ${mode === 'freeplay' ? 'is-active' : ''}`}
+            className={`analog-mode-label ${mode === 'freeplay' ? 'is-active' : ''}`}
             onClick={() => {
               setConfirmForfeit(false);
               onModeChange('freeplay');
             }}
           >
             <Zap size={15} aria-hidden="true" />
-            <span>Manual Patch (Free Play)</span>
+            <span>MANUAL PATCH</span>
           </button>
+
           <button
             type="button"
-            role="tab"
-            aria-selected={mode === 'official'}
-            className={`mode-tab ${mode === 'official' ? 'is-active' : ''}`}
+            role="switch"
+            aria-checked={mode === 'official'}
+            aria-label="Toggle between Manual Patch and Official Challenge mode"
+            className={`analog-toggle-switch ${mode === 'official' ? 'is-official' : ''}`}
+            onClick={() => {
+              setConfirmForfeit(false);
+              onModeChange(mode === 'freeplay' ? 'official' : 'freeplay');
+            }}
+          >
+            <span className="toggle-plate-screw left" aria-hidden="true" />
+            <span className="toggle-plate-screw right" aria-hidden="true" />
+            <span className="toggle-slot">
+              <span className="toggle-lever" />
+            </span>
+          </button>
+
+          <button
+            type="button"
+            className={`analog-mode-label is-official-side ${
+              mode === 'official' ? 'is-active' : ''
+            }`}
             onClick={() => onModeChange('official')}
           >
             <Award size={15} aria-hidden="true" />
-            <span>Official Challenge</span>
+            <span>OFFICIAL CHALLENGE</span>
           </button>
         </div>
       </section>
 
-      {mode === 'freeplay' && (
-        <section className="rack-bay" aria-labelledby="custom-selections-heading">
-          <div className="rack-header-bar">
-            <h2 id="custom-selections-heading" className="rack-heading">
-              Vacuum-Tube Randomization Modules
-            </h2>
-            {lockedCount > 0 && (
-              <button type="button" className="btn-ghost btn-sm" onClick={onResetLocks}>
-                <Unlock size={14} aria-hidden="true" />
-                <span>Unlock All ({lockedCount})</span>
-              </button>
-            )}
-          </div>
+      <section className="rack-bay" aria-labelledby="custom-selections-heading">
+        <div className="rack-header-bar">
+          <h2 id="custom-selections-heading" className="rack-heading">
+            {mode === 'official'
+              ? 'Vacuum-Tube Modules (Auto-Bypassed — Blind Official Roll)'
+              : 'Vacuum-Tube Randomization Modules'}
+          </h2>
+          {mode === 'freeplay' && lockedCount > 0 && (
+            <button type="button" className="btn-ghost btn-sm" onClick={onResetLocks}>
+              <Unlock size={14} aria-hidden="true" />
+              <span>Unlock All ({lockedCount})</span>
+            </button>
+          )}
+        </div>
 
           <div ref={stageRef} className="rack-wiring-stage">
             <div className="pedalboard-rail rail-top" aria-hidden="true" />
@@ -693,6 +731,7 @@ export function MissionGenerator({
                       counterText={isCycling ? '--/--' : cfg.counterText}
                       dialAngle={dialAngles[cfg.slot]}
                       isLocked={locks[cfg.slot]}
+                      isDisabled={mode === 'official'}
                       isCycling={isCycling}
                       isTransmitting={isTransmitting}
                       onToggleLock={onToggleLock}
@@ -704,71 +743,78 @@ export function MissionGenerator({
             </div>
           </div>
 
-          {/* MCGUFFINATOR-828™ 6-Channel Summing Bus */}
+          {/* MCGUFFINATOR-828™ 6-Channel Summing Bus + Big CRUNCH Button */}
           <div className={`mcguffinator-bus ${phase !== 'idle' ? `is-${phase}` : ''}`}>
             <span className="chassis-screw tl" aria-hidden="true" />
             <span className="chassis-screw tr" aria-hidden="true" />
             <span className="chassis-screw bl" aria-hidden="true" />
             <span className="chassis-screw br" aria-hidden="true" />
 
-            <div className="mcguffinator-leds" aria-hidden="true">
-              {PATCH_CABLES.map((cable, idx) => {
-                const isHot = Boolean(transmittingSlots[cable.slot]);
-                return (
-                  <span
-                    key={cable.slot}
-                    className={`mcguffinator-ch-led ${isHot ? 'is-hot' : ''}`}
-                    style={
-                      {
-                        '--ch-color': cable.color,
-                        '--led-delay': `${idx * 0.28}s`,
-                      } as React.CSSProperties
-                    }
-                    title={`CH-${idx + 1}`}
-                  />
-                );
-              })}
+            <div className="mcguffinator-left">
+              <div className="mcguffinator-leds" aria-hidden="true">
+                {PATCH_CABLES.map((cable, idx) => {
+                  const isHot = Boolean(transmittingSlots[cable.slot]);
+                  return (
+                    <span
+                      key={cable.slot}
+                      className={`mcguffinator-ch-led ${isHot ? 'is-hot' : ''}`}
+                      style={
+                        {
+                          '--ch-color': cable.color,
+                          '--led-delay': `${idx * 0.28}s`,
+                        } as React.CSSProperties
+                      }
+                      title={`CH-${idx + 1}`}
+                    />
+                  );
+                })}
+              </div>
+
+              <div className="mcguffinator-title">
+                <span className="mcguffinator-model">MCGUFFINATOR-828™</span>
+                <span className="mcguffinator-sub">6-CH ANALOG SUMMING BUS</span>
+              </div>
             </div>
 
-            <div className="mcguffinator-title">
-              <span className="mcguffinator-model">MCGUFFINATOR-828™</span>
-              <span className="mcguffinator-sub">6-CH ANALOG SUMMING BUS</span>
-            </div>
-
-            <span className="mcguffinator-status">
-              {phase === 'cycling'
-                ? 'SAMPLING...'
-                : phase === 'transmitting'
-                  ? 'SUMMING →'
-                  : 'READY'}
-            </span>
+            <button
+              type="button"
+              className={`crunch-master-btn ${isBusy ? 'is-running' : ''}`}
+              disabled={!canCrunch}
+              onClick={handleCrunch}
+              title={
+                canCrunch
+                  ? 'Run all modules sequentially into The Plot Cruncher™'
+                  : 'Official Mission already locked in'
+              }
+            >
+              <Zap size={16} className={isBusy ? 'spin' : ''} aria-hidden="true" />
+              <span>
+                {isBusy
+                  ? 'CRUNCHING...'
+                  : mode === 'official' && officialMission
+                    ? 'LOCKED IN'
+                    : 'CRUNCH'}
+              </span>
+            </button>
           </div>
 
           {/* Big Beefy Mega Trunk Cable into The Plot Cruncher™ */}
           <div className="mega-cable-drop" aria-hidden="true">
             <svg viewBox="0 0 240 64" className="mega-cable-svg">
-              {/* Top Amphenol / heavy connector out of MCGUFFINATOR-828 */}
               <rect x="92" y="0" width="56" height="14" rx="2" className="mega-collar" />
               <rect x="98" y="12" width="44" height="10" rx="2" className="mega-boot" />
-              {/* Drop shadow */}
               <path d="M 120 18 L 120 46" className="mega-cable-shadow" />
-              {/* Beefy 28px armored trunk jacket */}
               <path d="M 120 18 L 120 46" className="mega-cable-jacket" />
-              {/* Steel/woven armor ribs */}
               <path d="M 120 18 L 120 46" className="mega-cable-armor" />
-              {/* Specular highlight */}
               <path d="M 114 18 L 114 46" className="mega-cable-sheen" />
-              {/* Active mega-surge pulse */}
               {phase === 'transmitting' && (
                 <path d="M 120 18 L 120 46" className="mega-cable-pulse" />
               )}
-              {/* Bottom Amphenol / heavy connector into THE PLOT CRUNCHER™ */}
               <rect x="98" y="42" width="44" height="10" rx="2" className="mega-boot" />
               <rect x="90" y="50" width="60" height="14" rx="2" className="mega-collar" />
             </svg>
           </div>
         </section>
-      )}
 
       {mode === 'official' && !officialMission && (
         <section className="card official-intro-card">
@@ -777,10 +823,9 @@ export function MissionGenerator({
             <span className="official-badge">OFFICIAL CHALLENGE PROTOCOL</span>
             <h2>One Blind Mainframe Roll. Make What You Get.</h2>
             <p>
-              Unlike Manual Patch mode, an Official Assignment bypasses the analog dials and fires
-              all six vacuum-tube modules blind. Your assignment is saved locally so you can
-              download your 4K Title Slate and shoot your short film (10 minutes max + 10s head
-              slate).
+              All six module locks and analog dials are deactivated. Hit{' '}
+              <strong>CRUNCH</strong> on the McGuffinator-828™ (or below) to fire one blind
+              Official Assignment (10 minutes max + 10s head slate).
             </p>
             <button type="button" className="btn-primary" onClick={onAcceptOfficial}>
               <Award size={18} aria-hidden="true" />
@@ -830,19 +875,55 @@ export function MissionGenerator({
               </div>
 
               <div className="oscilloscope-screen">
-                {phase === 'cycling' ? (
-                  <div className="oscilloscope-status">
-                    <span className="osc-pulse-line" />
-                    <p className="osc-status-text">
-                      [ STAND BY ] VACUUM TUBE MODULES CYCLING RANDOM PARAMETERS...
-                    </p>
-                  </div>
-                ) : phase === 'transmitting' ? (
-                  <div className="oscilloscope-status is-receiving">
-                    <span className="osc-pulse-line" />
-                    <p className="osc-status-text">
-                      [ RECEIVING ] COMPILING MODULE SIGNALS INTO THE PLOT CRUNCHER™...
-                    </p>
+                {isBusy ? (
+                  <div className="osc-live-assembly">
+                    <span className="osc-assembly-header">
+                      [ ASSEMBLING FROM MCGUFFINATOR-828™ BUS — STEP {Math.min(assembledCount + 1, 6)}/6 ]
+                    </span>
+                    <div className="mission-block">
+                      <span className="mission-label syntax-try-label">
+                        try &#123; // PREMISE
+                      </span>
+                      <p className="mission-text" id="task">
+                        Try to write{' '}
+                        <span className={assembledCount >= 1 ? 'osc-seg-ready' : 'osc-seg-wait'}>
+                          {assembledCount >= 1 ? activeDisplayMission.subGenre : '[MOD-01...]'}
+                        </span>{' '}
+                        <span className={assembledCount >= 2 ? 'osc-seg-ready' : 'osc-seg-wait'}>
+                          {assembledCount >= 2 ? activeDisplayMission.genre : '[MOD-02...]'}
+                        </span>{' '}
+                        starring{' '}
+                        <span className={assembledCount >= 3 ? 'osc-seg-ready' : 'osc-seg-wait'}>
+                          {assembledCount >= 3 ? activeDisplayMission.character : '[MOD-03...]'}
+                        </span>{' '}
+                        who is{' '}
+                        <span className={assembledCount >= 4 ? 'osc-seg-ready' : 'osc-seg-wait'}>
+                          {assembledCount >= 4 ? activeDisplayMission.twist : '[MOD-04...]'}
+                        </span>
+                        .
+                      </p>
+                      <span className="mission-brace">&#125;</span>
+                    </div>
+
+                    <div className="mission-divider" role="separator" />
+
+                    <div className="mission-block">
+                      <span className="mission-label mission-label-catch">
+                        catch (constraint) &#123; // THE CATCH
+                      </span>
+                      <p className="mission-text mission-catch" id="catch">
+                        The catch is,{' '}
+                        <span className={assembledCount >= 5 ? 'osc-seg-ready' : 'osc-seg-wait'}>
+                          {assembledCount >= 5 ? activeDisplayMission.catchRule : '[MOD-05...]'}
+                        </span>{' '}
+                        and your film must include{' '}
+                        <span className={assembledCount >= 6 ? 'osc-seg-ready' : 'osc-seg-wait'}>
+                          {assembledCount >= 6 ? activeDisplayMission.prop : '[MOD-06...]'}
+                        </span>
+                        .
+                      </p>
+                      <span className="mission-brace">&#125;;</span>
+                    </div>
                   </div>
                 ) : (
                   <>

@@ -10,6 +10,7 @@ interface TubeModuleProps {
   counterText: string;
   dialAngle: number;
   isLocked: boolean;
+  isDisabled?: boolean;
   isCycling: boolean;
   isTransmitting: boolean;
   onToggleLock: (slot: LockableSlot) => void;
@@ -24,6 +25,7 @@ export function TubeModule({
   counterText,
   dialAngle,
   isLocked,
+  isDisabled = false,
   isCycling,
   isTransmitting,
   onToggleLock,
@@ -33,6 +35,7 @@ export function TubeModule({
   const readoutRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (isDisabled) return;
     const targets = [dialStationRef.current, readoutRef.current].filter(
       (el): el is HTMLDivElement => el !== null,
     );
@@ -56,21 +59,23 @@ export function TubeModule({
         el.removeEventListener('wheel', handleWheel);
       }
     };
-  }, [onDialStep, slot]);
+  }, [isDisabled, onDialStep, slot]);
 
-  const statusText = isCycling
+  const buttonLabel = isCycling
     ? 'CYCLING'
     : isTransmitting
       ? 'XMIT'
-      : isLocked
-        ? 'LOCKED'
-        : 'FREE';
+      : isDisabled
+        ? 'BYPASSED'
+        : isLocked
+          ? 'LOCKED'
+          : 'LOCK';
 
   return (
     <div
-      className={`tube-module ${isLocked ? 'is-locked' : ''} ${
-        isCycling ? 'is-cycling' : ''
-      } ${isTransmitting ? 'is-transmitting' : ''}`}
+      className={`tube-module ${isLocked && !isDisabled ? 'is-locked' : ''} ${
+        isDisabled ? 'is-disabled' : ''
+      } ${isCycling ? 'is-cycling' : ''} ${isTransmitting ? 'is-transmitting' : ''}`}
     >
       <span className="chassis-screw tl" aria-hidden="true" />
       <span className="chassis-screw tr" aria-hidden="true" />
@@ -107,45 +112,54 @@ export function TubeModule({
 
       <div className="tube-module-controls">
         <div ref={dialStationRef} className="dial-station">
-          <button
-            type="button"
-            className="dial-step-btn"
-            onClick={() => onDialStep(slot, -1)}
-            aria-label={`Previous ${label}`}
-            title="Previous option"
-          >
-            <ChevronLeft size={13} aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            className="analog-dial"
-            onClick={() => onToggleLock(slot)}
-            aria-pressed={isLocked}
-            aria-label={`${label} analog dial. Scroll to tune, click to ${
-              isLocked ? 'unlock' : 'lock'
-            }.`}
-            title="Scroll wheel to dial in value · Click to toggle lock"
-          >
-            <span className="dial-ticks" aria-hidden="true" />
-            <span
-              className="dial-knob"
-              style={{ transform: `rotate(${dialAngle}deg)` }}
-              aria-hidden="true"
+          <div className="dial-group">
+            <button
+              type="button"
+              className="dial-step-btn"
+              disabled={isDisabled}
+              onClick={() => onDialStep(slot, -1)}
+              aria-label={`Previous ${label}`}
+              title={isDisabled ? 'Disabled in Official Challenge mode' : 'Previous option'}
             >
-              <span className="dial-pointer" />
-            </span>
-          </button>
+              <ChevronLeft size={13} aria-hidden="true" />
+            </button>
 
-          <button
-            type="button"
-            className="dial-step-btn"
-            onClick={() => onDialStep(slot, 1)}
-            aria-label={`Next ${label}`}
-            title="Next option"
-          >
-            <ChevronRight size={13} aria-hidden="true" />
-          </button>
+            <button
+              type="button"
+              className="analog-dial"
+              disabled={isDisabled}
+              onClick={() => onToggleLock(slot)}
+              aria-pressed={isLocked}
+              aria-label={`${label} analog dial. Scroll to tune, click to ${
+                isLocked ? 'unlock' : 'lock'
+              }.`}
+              title={
+                isDisabled
+                  ? 'Manual dials bypassed in Official Challenge mode'
+                  : 'Scroll wheel to dial in value · Click to toggle lock'
+              }
+            >
+              <span className="dial-ticks" aria-hidden="true" />
+              <span
+                className="dial-knob"
+                style={{ transform: `rotate(${dialAngle}deg)` }}
+                aria-hidden="true"
+              >
+                <span className="dial-pointer" />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              className="dial-step-btn"
+              disabled={isDisabled}
+              onClick={() => onDialStep(slot, 1)}
+              aria-label={`Next ${label}`}
+              title={isDisabled ? 'Disabled in Official Challenge mode' : 'Next option'}
+            >
+              <ChevronRight size={13} aria-hidden="true" />
+            </button>
+          </div>
 
           <div
             className={`nixie-tube-counter ${isCycling ? 'is-cycling' : ''}`}
@@ -159,17 +173,25 @@ export function TubeModule({
 
         <button
           type="button"
-          className={`module-lock-switch ${isLocked ? 'is-locked' : ''}`}
+          className={`module-lock-switch ${isLocked && !isDisabled ? 'is-locked' : ''}`}
+          disabled={isDisabled}
           onClick={() => onToggleLock(slot)}
           aria-pressed={isLocked}
+          title={
+            isDisabled
+              ? 'Locks disabled in Official Challenge mode'
+              : isLocked
+                ? `Unlock ${label}`
+                : `Lock ${label}`
+          }
         >
           <span className="pilot-lamp" aria-hidden="true" />
+          <span className="chonky-btn-label">{buttonLabel}</span>
           {isLocked ? (
             <Lock size={12} aria-hidden="true" />
           ) : (
             <Unlock size={12} aria-hidden="true" />
           )}
-          <span>{statusText}</span>
         </button>
       </div>
     </div>
