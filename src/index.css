@@ -90,7 +90,7 @@ select {
 }
 
 .header-inner {
-  max-width: 960px;
+  max-width: 1080px;
   margin: 0 auto;
   padding: 0.7rem 1.25rem;
   display: flex;
@@ -110,6 +110,8 @@ select {
   padding: 0.25rem 0;
   font-size: 1.05rem;
   letter-spacing: -0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
   text-shadow: 0 0 10px rgba(74, 222, 128, 0.45);
 }
 
@@ -190,6 +192,7 @@ select {
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  flex-shrink: 0;
 }
 
 .social-links {
