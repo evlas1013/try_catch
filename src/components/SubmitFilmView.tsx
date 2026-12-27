@@ -8,12 +8,16 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { CheckCircle2, Film, Loader2, LogIn, Send, Trash2, UploadCloud } from 'lucide-react';
+import { CheckCircle2, Film, Loader2, LogIn, Send, Trash2, UploadCloud, Youtube } from 'lucide-react';
 import { db } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
 import type { FilmEntry, Mission } from '../types/mission';
 import { decodeMissionCode } from '../utils/missionCodec';
-import { extractYoutubeId } from '../utils/youtube';
+import {
+  extractYoutubeId,
+  fetchMyChannelVideos,
+  type YoutubeChannelVideo,
+} from '../utils/youtube';
 
 interface SubmitFilmViewProps {
   currentMission: Mission;
@@ -21,7 +25,8 @@ interface SubmitFilmViewProps {
 }
 
 export function SubmitFilmView({ currentMission, officialMission }: SubmitFilmViewProps) {
-  const { user, signInWithGoogle, authError } = useAuth();
+  const { user, signInWithGoogle, authError, youtubeAccessToken, connectYoutubeChannel } =
+    useAuth();
   const defaultMission = officialMission ?? currentMission;
 
   const [title, setTitle] = useState('');
@@ -30,6 +35,11 @@ export function SubmitFilmView({ currentMission, officialMission }: SubmitFilmVi
   const [youtubeInput, setYoutubeInput] = useState('');
   const [missionCode, setMissionCode] = useState(defaultMission.code);
   const [assignmentText, setAssignmentText] = useState(defaultMission.fullPrompt);
+
+  const [channelVideos, setChannelVideos] = useState<YoutubeChannelVideo[] | null>(null);
+  const [channelTitle, setChannelTitle] = useState<string | null>(null);
+  const [loadingChannel, setLoadingChannel] = useState(false);
+  const [channelError, setChannelError] = useState<string | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -72,6 +82,36 @@ export function SubmitFilmView({ currentMission, officialMission }: SubmitFilmVi
   }, [user]);
 
   const parsedYoutubeId = extractYoutubeId(youtubeInput);
+
+  const handleLoadChannelVideos = async () => {
+    setChannelError(null);
+    setLoadingChannel(true);
+    try {
+      const token = youtubeAccessToken ?? (await connectYoutubeChannel());
+      if (!token) {
+        setChannelError('YouTube access was not granted.');
+        return;
+      }
+      const res = await fetchMyChannelVideos(token);
+      setChannelTitle(res.channelTitle);
+      setChannelVideos(res.videos);
+      if (res.channelTitle && !productionCompany) {
+        setProductionCompany(res.channelTitle);
+      }
+    } catch (err: unknown) {
+      const msg = (err as { message?: string })?.message;
+      setChannelError(msg || 'Could not load videos from your YouTube channel.');
+    } finally {
+      setLoadingChannel(false);
+    }
+  };
+
+  const handleSelectChannelVideo = (video: YoutubeChannelVideo) => {
+    setYoutubeInput(`https://youtu.be/${video.id}`);
+    if (!title.trim()) {
+      setTitle(video.title.slice(0, 120));
+    }
+  };
 
   const handleMissionCodeChange = (nextCode: string) => {
     setMissionCode(nextCode);
@@ -237,16 +277,68 @@ export function SubmitFilmView({ currentMission, officialMission }: SubmitFilmVi
               </div>
 
               <div className="field">
-                <label htmlFor="film-youtube">YouTube URL or Video ID *</label>
+                <div className="youtube-field-header">
+                  <label htmlFor="film-youtube">YouTube Video *</label>
+                  <button
+                    type="button"
+                    className="btn-secondary btn-sm"
+                    onClick={handleLoadChannelVideos}
+                    disabled={loadingChannel}
+                  >
+                    {loadingChannel ? (
+                      <>
+                        <Loader2 size={14} className="spin" aria-hidden="true" />
+                        <span>Loading Channel...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Youtube size={14} aria-hidden="true" />
+                        <span>
+                          {channelVideos ? 'Refresh My Channel' : 'Pick from My YouTube Channel'}
+                        </span>
+                      </>
+                    )}
+                  </button>
+                </div>
                 <input
                   id="film-youtube"
                   type="text"
                   required
                   value={youtubeInput}
                   onChange={(e) => setYoutubeInput(e.target.value)}
-                  placeholder="https://youtu.be/... or https://www.youtube.com/watch?v=..."
+                  placeholder="Paste any YouTube link (youtube.com/watch?v=..., youtu.be/..., Shorts) or pick below"
                 />
               </div>
+
+              {channelError && <p className="form-error">{channelError}</p>}
+
+              {channelVideos && (
+                <div className="channel-picker-box">
+                  <span className="muted-caption">
+                    {channelTitle ? `${channelTitle} — ` : ''}
+                    {channelVideos.length > 0
+                      ? 'Click a video to select it:'
+                      : 'No public/unlisted uploads found on this channel.'}
+                  </span>
+                  {channelVideos.length > 0 && (
+                    <div className="channel-picker-grid">
+                      {channelVideos.map((vid) => (
+                        <button
+                          key={vid.id}
+                          type="button"
+                          className={`channel-video-card ${
+                            parsedYoutubeId === vid.id ? 'is-selected' : ''
+                          }`}
+                          onClick={() => handleSelectChannelVideo(vid)}
+                        >
+                          <img src={vid.thumbnailUrl} alt={vid.title} loading="lazy" />
+                          <span className="channel-video-title">{vid.title}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {parsedYoutubeId && (
                 <div className="youtube-preview-box">

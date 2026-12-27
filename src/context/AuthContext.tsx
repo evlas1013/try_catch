@@ -6,7 +6,9 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  GoogleAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithPopup,
   signInWithPopup,
   signOut as firebaseSignOut,
   type User,
@@ -19,7 +21,9 @@ interface AuthContextValue {
   loading: boolean;
   isAdmin: boolean;
   authError: string | null;
+  youtubeAccessToken: string | null;
   signInWithGoogle: () => Promise<void>;
+  connectYoutubeChannel: () => Promise<string | null>;
   signOut: () => Promise<void>;
   clearAuthError: () => void;
 }
@@ -31,6 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState<boolean>(Boolean(auth));
   const [isAdmin, setIsAdmin] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [youtubeAccessToken, setYoutubeAccessToken] = useState<string | null>(null);
 
   useEffect(() => {
     if (!auth) {
@@ -73,7 +78,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setAuthError(null);
     try {
-      await signInWithPopup(auth, googleProvider);
+      const result = await signInWithPopup(auth, googleProvider);
+      const cred = GoogleAuthProvider.credentialFromResult(result);
+      if (cred?.accessToken) {
+        setYoutubeAccessToken(cred.accessToken);
+      }
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code;
       if (code === 'auth/popup-closed-by-user') return;
@@ -87,8 +96,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const connectYoutubeChannel = async (): Promise<string | null> => {
+    if (!auth || !auth.currentUser) return null;
+    const ytProvider = new GoogleAuthProvider();
+    ytProvider.addScope('https://www.googleapis.com/auth/youtube.readonly');
+    ytProvider.setCustomParameters({ prompt: 'consent' });
+
+    const result = await reauthenticateWithPopup(auth.currentUser, ytProvider);
+    const cred = GoogleAuthProvider.credentialFromResult(result);
+    const token = cred?.accessToken ?? null;
+    if (token) {
+      setYoutubeAccessToken(token);
+    }
+    return token;
+  };
+
   const signOut = async () => {
     if (!auth) return;
+    setYoutubeAccessToken(null);
     await firebaseSignOut(auth);
   };
 
@@ -101,7 +126,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         isAdmin,
         authError,
+        youtubeAccessToken,
         signInWithGoogle,
+        connectYoutubeChannel,
         signOut,
         clearAuthError,
       }}
