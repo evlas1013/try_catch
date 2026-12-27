@@ -953,51 +953,37 @@ export function MissionGenerator({
               </div>
 
               <div className="mission-actions">
-                {mode === 'freeplay' ? (
-                  <button
-                    type="button"
-                    className={`btn-primary ${isBusy ? 'is-spinning-btn' : ''}`}
-                    onClick={onRegenerate}
-                  >
-                    <Zap size={18} className={isBusy ? 'spin' : ''} aria-hidden="true" />
-                    <span>
-                      {isBusy
-                        ? 'Crunching Plot...'
-                        : lockedCount > 0
-                          ? 'Crunch Unlocked Modules'
-                          : 'Engage Plot Cruncher™'}
-                    </span>
-                  </button>
-                ) : !confirmForfeit ? (
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => setConfirmForfeit(true)}
-                  >
-                    <RotateCcw size={16} aria-hidden="true" />
-                    <span>Forfeit &amp; Start New Official Roll</span>
-                  </button>
-                ) : (
-                  <div className="confirm-forfeit-row">
+                {mode === 'official' &&
+                  (!confirmForfeit ? (
                     <button
                       type="button"
-                      className="btn-danger"
-                      onClick={() => {
-                        setConfirmForfeit(false);
-                        onForfeitOfficial();
-                      }}
+                      className="btn-secondary"
+                      onClick={() => setConfirmForfeit(true)}
                     >
-                      Confirm Forfeit
+                      <RotateCcw size={16} aria-hidden="true" />
+                      <span>Forfeit &amp; Start New Official Roll</span>
                     </button>
-                    <button
-                      type="button"
-                      className="btn-ghost"
-                      onClick={() => setConfirmForfeit(false)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                )}
+                  ) : (
+                    <div className="confirm-forfeit-row">
+                      <button
+                        type="button"
+                        className="btn-danger"
+                        onClick={() => {
+                          setConfirmForfeit(false);
+                          onForfeitOfficial();
+                        }}
+                      >
+                        Confirm Forfeit
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-ghost"
+                        onClick={() => setConfirmForfeit(false)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  ))}
 
                 <button
                   type="button"
@@ -1039,7 +1025,7 @@ export function MissionGenerator({
               {mode === 'freeplay' && (
                 <p className="keyboard-hint">
                   Tip: Scroll any module&apos;s analog dial to tune &amp; lock it, or press{' '}
-                  <kbd>Space</kbd> to engage The Plot Cruncher™.
+                  <kbd>Space</kbd> to hit <strong>CRUNCH</strong> on the McGuffinator-828™.
                 </p>
               )}
             </div>
