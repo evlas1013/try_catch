@@ -2510,6 +2510,36 @@ kbd {
   margin-top: 0.85rem;
 }
 
+.film-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.film-card-actions .film-load-prompt {
+  margin-top: 0;
+}
+
+.admin-delete-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.film-delete-btn {
+  color: var(--catch);
+}
+
+.film-delete-btn:hover {
+  background: var(--catch-soft);
+  border-color: var(--catch);
+  color: var(--catch);
+}
+
 .youtube-field-header {
   display: flex;
   align-items: center;
