@@ -150,11 +150,14 @@ export function MissionGenerator({
   const [confirmForfeit, setConfirmForfeit] = useState(false);
 
   const [phase, setPhase] = useState<'idle' | 'cycling' | 'transmitting'>('idle');
+  const [hasCrunched, setHasCrunched] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).has('m');
+  });
   const [cyclingSlots, setCyclingSlots] = useState<Partial<Record<LockableSlot, boolean>>>({});
   const [transmittingSlots, setTransmittingSlots] = useState<Partial<Record<LockableSlot, boolean>>>(
     {},
   );
-  const [assembledCount, setAssembledCount] = useState<number>(6);
   const [moduleReadouts, setModuleReadouts] = useState<Partial<Record<LockableSlot, string>>>({});
   const [dialAngles, setDialAngles] = useState<Record<LockableSlot, number>>({
     subGenre: 0,
@@ -322,7 +325,7 @@ export function MissionGenerator({
       const unlocked = SLOT_ORDER.filter((slot) => !(respectLocks && locks[slot]));
 
       setPhase('cycling');
-      setAssembledCount(0);
+      setHasCrunched(false);
       const initCycle: Partial<Record<LockableSlot, boolean>> = {};
       for (const slot of unlocked) {
         initCycle[slot] = true;
@@ -347,14 +350,13 @@ export function MissionGenerator({
       timersRef.current.push(tickId);
 
       let maxStop = 0;
-      SLOT_ORDER.forEach((slot, index) => {
+      SLOT_ORDER.forEach((slot) => {
         const stopAt = SLOT_CYCLE_STOP_MS[slot];
         if (stopAt > maxStop) maxStop = stopAt;
 
         const stopTimer = window.setTimeout(() => {
           setCyclingSlots((prev) => ({ ...prev, [slot]: false }));
           setTransmittingSlots((prev) => ({ ...prev, [slot]: true }));
-          setAssembledCount(index + 1);
         }, stopAt);
         timersRef.current.push(stopTimer);
       });
@@ -370,7 +372,7 @@ export function MissionGenerator({
         setCyclingSlots({});
         setTransmittingSlots({});
         setModuleReadouts({});
-        setAssembledCount(6);
+        setHasCrunched(true);
       }, maxStop + TRANSMIT_DURATION_MS);
       timersRef.current.push(finishTimer);
     },
@@ -394,6 +396,7 @@ export function MissionGenerator({
   const handleAnalogDialStep = useCallback(
     (slot: LockableSlot, delta: 1 | -1) => {
       skipNextSequenceRef.current = true;
+      setHasCrunched(false);
       setDialAngles((prev) => ({
         ...prev,
         [slot]: prev[slot] + delta * 24,
@@ -507,6 +510,7 @@ export function MissionGenerator({
   ];
 
   const isBusy = phase !== 'idle';
+  const showOutput = Boolean(activeDisplayMission && hasCrunched && !isBusy);
   const canCrunch = mode === 'freeplay' || !officialMission;
 
   const handleCrunch = () => {
@@ -868,62 +872,23 @@ export function MissionGenerator({
                   {activeDisplayMission.mode === 'official' && (
                     <span className="tag tag-official">OFFICIAL</span>
                   )}
-                  <span className="tag">{activeDisplayMission.subGenre}</span>
-                  <span className="tag">{activeDisplayMission.genre}</span>
-                  <span className="tag tag-accent">Prop: {activeDisplayMission.prop}</span>
+                  {showOutput && (
+                    <>
+                      <span className="tag">{activeDisplayMission.subGenre}</span>
+                      <span className="tag">{activeDisplayMission.genre}</span>
+                      <span className="tag tag-accent">Prop: {activeDisplayMission.prop}</span>
+                    </>
+                  )}
                 </div>
               </div>
 
               <div className="oscilloscope-screen">
-                {isBusy ? (
-                  <div className="osc-live-assembly">
-                    <span className="osc-assembly-header">
-                      [ ASSEMBLING FROM MCGUFFINATOR-828™ BUS — STEP {Math.min(assembledCount + 1, 6)}/6 ]
-                    </span>
-                    <div className="mission-block">
-                      <span className="mission-label syntax-try-label">
-                        try &#123; // PREMISE
-                      </span>
-                      <p className="mission-text" id="task">
-                        Try to write{' '}
-                        <span className={assembledCount >= 1 ? 'osc-seg-ready' : 'osc-seg-wait'}>
-                          {assembledCount >= 1 ? activeDisplayMission.subGenre : '[MOD-01...]'}
-                        </span>{' '}
-                        <span className={assembledCount >= 2 ? 'osc-seg-ready' : 'osc-seg-wait'}>
-                          {assembledCount >= 2 ? activeDisplayMission.genre : '[MOD-02...]'}
-                        </span>{' '}
-                        starring{' '}
-                        <span className={assembledCount >= 3 ? 'osc-seg-ready' : 'osc-seg-wait'}>
-                          {assembledCount >= 3 ? activeDisplayMission.character : '[MOD-03...]'}
-                        </span>{' '}
-                        who is{' '}
-                        <span className={assembledCount >= 4 ? 'osc-seg-ready' : 'osc-seg-wait'}>
-                          {assembledCount >= 4 ? activeDisplayMission.twist : '[MOD-04...]'}
-                        </span>
-                        .
-                      </p>
-                      <span className="mission-brace">&#125;</span>
-                    </div>
-
-                    <div className="mission-divider" role="separator" />
-
-                    <div className="mission-block">
-                      <span className="mission-label mission-label-catch">
-                        catch (constraint) &#123; // THE CATCH
-                      </span>
-                      <p className="mission-text mission-catch" id="catch">
-                        The catch is,{' '}
-                        <span className={assembledCount >= 5 ? 'osc-seg-ready' : 'osc-seg-wait'}>
-                          {assembledCount >= 5 ? activeDisplayMission.catchRule : '[MOD-05...]'}
-                        </span>{' '}
-                        and your film must include{' '}
-                        <span className={assembledCount >= 6 ? 'osc-seg-ready' : 'osc-seg-wait'}>
-                          {assembledCount >= 6 ? activeDisplayMission.prop : '[MOD-06...]'}
-                        </span>
-                        .
-                      </p>
-                      <span className="mission-brace">&#125;;</span>
-                    </div>
+                {!showOutput ? (
+                  <div className={`oscilloscope-status ${phase === 'transmitting' ? 'is-receiving' : ''}`}>
+                    {isBusy && <span className="osc-pulse-line" />}
+                    <p className="osc-status-text">
+                      WAITING FOR INPUT....<span className="crt-cursor" aria-hidden="true" />
+                    </p>
                   </div>
                 ) : (
                   <>
@@ -952,100 +917,92 @@ export function MissionGenerator({
                 )}
               </div>
 
-              <div className="mission-actions">
-                {mode === 'freeplay' ? (
-                  <button
-                    type="button"
-                    className={`btn-primary ${isBusy ? 'is-spinning-btn' : ''}`}
-                    onClick={onRegenerate}
-                  >
-                    <Zap size={18} className={isBusy ? 'spin' : ''} aria-hidden="true" />
-                    <span>
-                      {isBusy
-                        ? 'Crunching Plot...'
-                        : lockedCount > 0
-                          ? 'Crunch Unlocked Modules'
-                          : 'Engage Plot Cruncher™'}
-                    </span>
-                  </button>
-                ) : !confirmForfeit ? (
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    onClick={() => setConfirmForfeit(true)}
-                  >
-                    <RotateCcw size={16} aria-hidden="true" />
-                    <span>Forfeit &amp; Start New Official Roll</span>
-                  </button>
-                ) : (
-                  <div className="confirm-forfeit-row">
-                    <button
-                      type="button"
-                      className="btn-danger"
-                      onClick={() => {
-                        setConfirmForfeit(false);
-                        onForfeitOfficial();
-                      }}
-                    >
-                      Confirm Forfeit
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-ghost"
-                      onClick={() => setConfirmForfeit(false)}
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                )}
+              {(showOutput || mode === 'official') && (
+                <div className="mission-actions">
+                  {mode === 'official' &&
+                    (!confirmForfeit ? (
+                      <button
+                        type="button"
+                        className="btn-secondary"
+                        onClick={() => setConfirmForfeit(true)}
+                      >
+                        <RotateCcw size={16} aria-hidden="true" />
+                        <span>Forfeit &amp; Start New Official Roll</span>
+                      </button>
+                    ) : (
+                      <div className="confirm-forfeit-row">
+                        <button
+                          type="button"
+                          className="btn-danger"
+                          onClick={() => {
+                            setConfirmForfeit(false);
+                            onForfeitOfficial();
+                          }}
+                        >
+                          Confirm Forfeit
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-ghost"
+                          onClick={() => setConfirmForfeit(false)}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ))}
 
-                <button
-                  type="button"
-                  className={`btn-secondary ${copiedPrompt ? 'is-copied' : ''}`}
-                  onClick={handleCopyPrompt}
-                >
-                  {copiedPrompt ? (
+                  {showOutput && (
                     <>
-                      <Check size={16} aria-hidden="true" />
-                      <span>Prompt Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={16} aria-hidden="true" />
-                      <span>Copy Prompt</span>
+                      <button
+                        type="button"
+                        className={`btn-secondary ${copiedPrompt ? 'is-copied' : ''}`}
+                        onClick={handleCopyPrompt}
+                      >
+                        {copiedPrompt ? (
+                          <>
+                            <Check size={16} aria-hidden="true" />
+                            <span>Prompt Copied!</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={16} aria-hidden="true" />
+                            <span>Copy Prompt</span>
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        className={`btn-secondary ${copiedLink ? 'is-copied' : ''}`}
+                        onClick={handleCopyShareLink}
+                      >
+                        {copiedLink ? (
+                          <>
+                            <Check size={16} aria-hidden="true" />
+                            <span>Link Copied!</span>
+                          </>
+                        ) : (
+                          <>
+                            <Link2 size={16} aria-hidden="true" />
+                            <span>Share Link</span>
+                          </>
+                        )}
+                      </button>
                     </>
                   )}
-                </button>
-
-                <button
-                  type="button"
-                  className={`btn-secondary ${copiedLink ? 'is-copied' : ''}`}
-                  onClick={handleCopyShareLink}
-                >
-                  {copiedLink ? (
-                    <>
-                      <Check size={16} aria-hidden="true" />
-                      <span>Link Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Link2 size={16} aria-hidden="true" />
-                      <span>Share Link</span>
-                    </>
-                  )}
-                </button>
-              </div>
+                </div>
+              )}
 
               {mode === 'freeplay' && (
                 <p className="keyboard-hint">
                   Tip: Scroll any module&apos;s analog dial to tune &amp; lock it, or press{' '}
-                  <kbd>Space</kbd> to engage The Plot Cruncher™.
+                  <kbd>Space</kbd> to hit <strong>CRUNCH</strong> on the McGuffinator-828™.
                 </p>
               )}
             </div>
           </section>
 
-          <SlatePreviewCard mission={activeDisplayMission} />
+          {showOutput && <SlatePreviewCard mission={activeDisplayMission} />}
         </>
       )}
 
@@ -1065,7 +1022,10 @@ export function MissionGenerator({
                 <button
                   type="button"
                   className="history-item"
-                  onClick={() => onSelectHistory(item)}
+                  onClick={() => {
+                    setHasCrunched(true);
+                    onSelectHistory(item);
+                  }}
                 >
                   <span className="history-item-meta">
                     #{item.code} · {item.subGenre} {item.genre} · {item.prop}

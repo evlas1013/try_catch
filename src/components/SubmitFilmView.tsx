@@ -13,7 +13,7 @@ import { db } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
 import type { FilmEntry, Mission } from '../types/mission';
 import { decodeMissionCode } from '../utils/missionCodec';
-import { extractYoutubeId } from '../utils/youtube';
+import { extractYoutubeId, fetchYoutubeMetadata } from '../utils/youtube';
 
 interface SubmitFilmViewProps {
   currentMission: Mission;
@@ -72,6 +72,23 @@ export function SubmitFilmView({ currentMission, officialMission }: SubmitFilmVi
   }, [user]);
 
   const parsedYoutubeId = extractYoutubeId(youtubeInput);
+
+  useEffect(() => {
+    if (!parsedYoutubeId) return;
+    let cancelled = false;
+
+    fetchYoutubeMetadata(parsedYoutubeId).then((meta) => {
+      if (cancelled || !meta) return;
+      setTitle((prev) => (prev.trim() ? prev : meta.title.slice(0, 120)));
+      if (meta.authorName) {
+        setProductionCompany((prev) => (prev.trim() ? prev : meta.authorName.slice(0, 120)));
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [parsedYoutubeId]);
 
   const handleMissionCodeChange = (nextCode: string) => {
     setMissionCode(nextCode);
@@ -237,14 +254,14 @@ export function SubmitFilmView({ currentMission, officialMission }: SubmitFilmVi
               </div>
 
               <div className="field">
-                <label htmlFor="film-youtube">YouTube URL or Video ID *</label>
+                <label htmlFor="film-youtube">YouTube Link *</label>
                 <input
                   id="film-youtube"
                   type="text"
                   required
                   value={youtubeInput}
                   onChange={(e) => setYoutubeInput(e.target.value)}
-                  placeholder="https://youtu.be/... or https://www.youtube.com/watch?v=..."
+                  placeholder="Paste any YouTube link (youtube.com/watch?v=..., youtu.be/..., or Shorts)"
                 />
               </div>
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AboutView } from './components/AboutView';
 import { AdminQueueView } from './components/AdminQueueView';
 import { FilmArchive } from './components/FilmArchive';
@@ -65,14 +65,6 @@ export function App() {
   );
 
   const currentMission = history[0];
-  const activeMissionForUrl = mode === 'official' ? officialMission : currentMission;
-
-  useEffect(() => {
-    if (!activeMissionForUrl || activeView !== 'generator') return;
-    const url = new URL(window.location.href);
-    url.searchParams.set('m', activeMissionForUrl.code);
-    window.history.replaceState({}, '', url.toString());
-  }, [activeMissionForUrl, activeView]);
 
   const pushMission = useCallback(
     (nextFilters: MissionFilters, nextLocks: SlotLocks = locks) => {

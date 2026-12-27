@@ -1,5 +1,10 @@
 const YOUTUBE_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
 
+export interface YoutubeVideoMeta {
+  title: string;
+  authorName: string;
+}
+
 export function extractYoutubeId(input: string): string | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
@@ -34,4 +39,23 @@ export function extractYoutubeId(input: string): string | null {
   }
 
   return null;
+}
+
+export async function fetchYoutubeMetadata(videoId: string): Promise<YoutubeVideoMeta | null> {
+  try {
+    const res = await fetch(
+      `https://www.youtube.com/oembed?url=${encodeURIComponent(
+        `https://www.youtube.com/watch?v=${videoId}`,
+      )}&format=json`,
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (typeof data?.title !== 'string') return null;
+    return {
+      title: data.title,
+      authorName: typeof data.author_name === 'string' ? data.author_name : '',
+    };
+  } catch {
+    return null;
+  }
 }

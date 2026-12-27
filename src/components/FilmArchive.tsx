@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { collection, getDocs, query, where } from 'firebase/firestore';
-import { Film, Play, Sparkles } from 'lucide-react';
+import { collection, deleteDoc, doc, getDocs, query, where } from 'firebase/firestore';
+import { Film, Play, Sparkles, Trash2 } from 'lucide-react';
 import { db } from '../config/firebase';
+import { useAuth } from '../context/AuthContext';
 import { ARCHIVED_FILMS } from '../data/films';
 import type { FilmEntry } from '../types/mission';
 
@@ -9,9 +10,14 @@ interface FilmArchiveProps {
   onLoadMissionCode?: (code: string) => void;
 }
 
+const SEED_IDS = new Set(ARCHIVED_FILMS.map((f) => f.id));
+
 export function FilmArchive({ onLoadMissionCode }: FilmArchiveProps) {
+  const { isAdmin } = useAuth();
   const [playingIds, setPlayingIds] = useState<Record<string, boolean>>({});
   const [remoteFilms, setRemoteFilms] = useState<FilmEntry[]>([]);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!db) return;
@@ -46,6 +52,18 @@ export function FilmArchive({ onLoadMissionCode }: FilmArchiveProps) {
     setPlayingIds((prev) => ({ ...prev, [id]: true }));
   };
 
+  const handleDelete = async (id: string) => {
+    if (!db || !isAdmin) return;
+    setDeletingId(id);
+    try {
+      await deleteDoc(doc(db, 'submissions', id));
+      setRemoteFilms((prev) => prev.filter((item) => item.id !== id));
+      setConfirmDeleteId(null);
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
   return (
     <div className="archive-layout">
       <section className="hero-banner">
@@ -67,6 +85,7 @@ export function FilmArchive({ onLoadMissionCode }: FilmArchiveProps) {
         <div className="film-grid">
           {allFilms.map((film) => {
             const isPlaying = Boolean(playingIds[film.id]);
+            const canDelete = isAdmin && !SEED_IDS.has(film.id);
             return (
               <article key={film.id} className="card film-card">
                 <div className="video-frame">
@@ -105,16 +124,53 @@ export function FilmArchive({ onLoadMissionCode }: FilmArchiveProps) {
                   {film.assignmentText && (
                     <p className="film-assignment">{film.assignmentText}</p>
                   )}
-                  {film.missionCode && onLoadMissionCode && (
-                    <button
-                      type="button"
-                      className="btn-ghost btn-sm film-load-prompt"
-                      onClick={() => onLoadMissionCode(film.missionCode!)}
-                    >
-                      <Sparkles size={14} aria-hidden="true" />
-                      <span>Load This Prompt ({film.missionCode})</span>
-                    </button>
-                  )}
+
+                  <div className="film-card-actions">
+                    {film.missionCode && onLoadMissionCode && (
+                      <button
+                        type="button"
+                        className="btn-ghost btn-sm film-load-prompt"
+                        onClick={() => onLoadMissionCode(film.missionCode!)}
+                      >
+                        <Sparkles size={14} aria-hidden="true" />
+                        <span>Load Prompt ({film.missionCode})</span>
+                      </button>
+                    )}
+
+                    {canDelete && (
+                      <div className="admin-delete-wrap">
+                        {confirmDeleteId === film.id ? (
+                          <>
+                            <button
+                              type="button"
+                              className="btn-danger btn-sm"
+                              disabled={deletingId === film.id}
+                              onClick={() => handleDelete(film.id)}
+                            >
+                              {deletingId === film.id ? 'Deleting...' : 'Confirm Delete'}
+                            </button>
+                            <button
+                              type="button"
+                              className="btn-ghost btn-sm"
+                              onClick={() => setConfirmDeleteId(null)}
+                            >
+                              Cancel
+                            </button>
+                          </>
+                        ) : (
+                          <button
+                            type="button"
+                            className="btn-ghost btn-sm film-delete-btn"
+                            onClick={() => setConfirmDeleteId(film.id)}
+                            title="Delete film from archive"
+                          >
+                            <Trash2 size={14} aria-hidden="true" />
+                            <span>Delete</span>
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               </article>
             );
