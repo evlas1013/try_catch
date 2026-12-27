@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { collection, getDocs, query, where } from 'firebase/firestore';
 import { Film, Play, Sparkles } from 'lucide-react';
+import { db } from '../config/firebase';
 import { ARCHIVED_FILMS } from '../data/films';
+import type { FilmEntry } from '../types/mission';
 
 interface FilmArchiveProps {
   onLoadMissionCode?: (code: string) => void;
@@ -8,6 +11,36 @@ interface FilmArchiveProps {
 
 export function FilmArchive({ onLoadMissionCode }: FilmArchiveProps) {
   const [playingIds, setPlayingIds] = useState<Record<string, boolean>>({});
+  const [remoteFilms, setRemoteFilms] = useState<FilmEntry[]>([]);
+
+  useEffect(() => {
+    if (!db) return;
+    let cancelled = false;
+
+    const fetchApproved = async () => {
+      try {
+        const q = query(collection(db!, 'submissions'), where('status', '==', 'approved'));
+        const snap = await getDocs(q);
+        if (cancelled) return;
+        const rows: FilmEntry[] = snap.docs.map((d) => ({
+          id: d.id,
+          ...(d.data() as Omit<FilmEntry, 'id'>),
+        }));
+        setRemoteFilms(rows);
+      } catch {
+        // Gracefully fall back to static seed films if Firestore isn't provisioned yet
+      }
+    };
+
+    fetchApproved();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const allFilms = [...remoteFilms, ...ARCHIVED_FILMS].sort(
+    (a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0),
+  );
 
   const handlePlay = (id: string) => {
     setPlayingIds((prev) => ({ ...prev, [id]: true }));
@@ -26,13 +59,13 @@ export function FilmArchive({ onLoadMissionCode }: FilmArchiveProps) {
         </p>
       </section>
 
-      {ARCHIVED_FILMS.length === 0 ? (
+      {allFilms.length === 0 ? (
         <section className="card empty-state">
           <p>There are currently no live films. Check back soon!</p>
         </section>
       ) : (
         <div className="film-grid">
-          {ARCHIVED_FILMS.map((film) => {
+          {allFilms.map((film) => {
             const isPlaying = Boolean(playingIds[film.id]);
             return (
               <article key={film.id} className="card film-card">
@@ -64,7 +97,9 @@ export function FilmArchive({ onLoadMissionCode }: FilmArchiveProps) {
                 </div>
 
                 <div className="film-meta">
-                  <span className="film-company">{film.productionCompany}</span>
+                  {film.productionCompany && (
+                    <span className="film-company">{film.productionCompany}</span>
+                  )}
                   <h2>{film.title}</h2>
                   <p className="film-producers">Produced by {film.producers}</p>
                   {film.assignmentText && (

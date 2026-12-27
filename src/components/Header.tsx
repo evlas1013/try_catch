@@ -1,21 +1,36 @@
 import { useState } from 'react';
-import { Clapperboard, Film, Info, Menu, Sparkles, X } from 'lucide-react';
+import {
+  Clapperboard,
+  Film,
+  Info,
+  LogIn,
+  LogOut,
+  Menu,
+  ShieldCheck,
+  Sparkles,
+  UploadCloud,
+  X,
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 
-export type ActiveView = 'generator' | 'archive' | 'about';
+export type ActiveView = 'generator' | 'archive' | 'submit' | 'about' | 'admin';
 
 interface HeaderProps {
   activeView: ActiveView;
   onNavigate: (view: ActiveView) => void;
 }
 
-const NAV_ITEMS: { id: ActiveView; label: string; icon: typeof Sparkles }[] = [
-  { id: 'generator', label: 'Generator', icon: Sparkles },
-  { id: 'archive', label: 'Film Archive', icon: Film },
-  { id: 'about', label: 'About', icon: Info },
-];
-
 export function Header({ activeView, onNavigate }: HeaderProps) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { user, isAdmin, signInWithGoogle, signOut } = useAuth();
+
+  const navItems: { id: ActiveView; label: string; icon: typeof Sparkles }[] = [
+    { id: 'generator', label: 'Generator', icon: Sparkles },
+    { id: 'archive', label: 'Film Archive', icon: Film },
+    { id: 'submit', label: 'Submit', icon: UploadCloud },
+    { id: 'about', label: 'About', icon: Info },
+    ...(isAdmin ? [{ id: 'admin' as const, label: 'Admin', icon: ShieldCheck }] : []),
+  ];
 
   const handleSelect = (view: ActiveView) => {
     onNavigate(view);
@@ -41,7 +56,7 @@ export function Header({ activeView, onNavigate }: HeaderProps) {
         </button>
 
         <nav className="nav-desktop" aria-label="Primary navigation">
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
+          {navItems.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"
@@ -56,32 +71,33 @@ export function Header({ activeView, onNavigate }: HeaderProps) {
         </nav>
 
         <div className="header-actions">
-          <div className="social-links">
-            <a
-              href="https://twitter.com/trycatchfilms"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Try Catch Films on Twitter"
-              title="Twitter"
-              className="icon-link"
-            >
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">
-                <path d="M22.46 6c-.77.35-1.6.58-2.46.69.88-.53 1.56-1.37 1.88-2.38-.83.5-1.75.85-2.72 1.05C18.37 4.5 17.26 4 16 4c-2.35 0-4.27 1.92-4.27 4.29 0 .34.04.67.11.98C8.28 9.09 5.11 7.38 3 4.79c-.37.63-.58 1.37-.58 2.15 0 1.49.75 2.81 1.91 3.56-.71 0-1.37-.2-1.95-.5v.03c0 2.08 1.48 3.82 3.44 4.21a4.22 4.22 0 0 1-1.93.07 4.28 4.28 0 0 0 4 2.98 8.521 8.521 0 0 1-5.33 1.84c-.34 0-.68-.02-1.02-.06C3.44 20.29 5.7 21 8.12 21 16 21 20.33 14.46 20.33 8.79c0-.19 0-.37-.01-.56.84-.6 1.56-1.36 2.14-2.23z" />
-              </svg>
-            </a>
-            <a
-              href="https://youtube.com/@trycatchfilms"
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Try Catch Films on YouTube"
-              title="YouTube"
-              className="icon-link"
-            >
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-                <path d="M21.58 7.19c-.23-.86-.91-1.54-1.77-1.77C18.25 5 12 5 12 5s-6.25 0-7.81.42c-.86.23-1.54.91-1.77 1.77C2 8.75 2 12 2 12s0 3.25.42 4.81c.23.86.91 1.54 1.77 1.77C5.75 19 12 19 12 19s6.25 0 7.81-.42c.86-.23 1.54-.91 1.77-1.77C22 15.25 22 12 22 12s0-3.25-.42-4.81zM10 15V9l5.2 3-5.2 3z" />
-              </svg>
-            </a>
-          </div>
+          {user ? (
+            <div className="auth-user-pill">
+              {user.photoURL && (
+                <img
+                  src={user.photoURL}
+                  alt={user.displayName ?? 'User avatar'}
+                  className="auth-avatar"
+                  referrerPolicy="no-referrer"
+                />
+              )}
+              <span className="auth-name">{user.displayName?.split(' ')[0] ?? 'Signed in'}</span>
+              <button
+                type="button"
+                className="icon-link"
+                onClick={signOut}
+                title="Sign out"
+                aria-label="Sign out"
+              >
+                <LogOut size={15} aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="btn-auth-header" onClick={signInWithGoogle}>
+              <LogIn size={14} aria-hidden="true" />
+              <span>Sign In</span>
+            </button>
+          )}
 
           <button
             type="button"
@@ -97,7 +113,7 @@ export function Header({ activeView, onNavigate }: HeaderProps) {
 
       {menuOpen && (
         <nav className="nav-mobile" aria-label="Mobile navigation">
-          {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
+          {navItems.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               type="button"

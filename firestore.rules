@@ -1,0 +1,145 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: admins
+    // Document ID: {uid} (Firebase Auth UID)
+    // Fields:
+    //   - Managed exclusively via Firebase Console / Admin SDK.
+    //   - Existence of admins/{uid} grants admin privileges.
+    //
+    // Collection: submissions
+    // Document ID: {submissionId}
+    // Fields:
+    //   - title: string (required, 1..120 chars, immutable after create)
+    //   - producers: string (required, 1..160 chars, immutable after create)
+    //   - productionCompany: string (required, 0..120 chars, immutable after create)
+    //   - youtubeId: string (required, matches ^[a-zA-Z0-9_-]{11}$, immutable after create)
+    //   - missionCode: string (required, matches ^TC1-[0-9a-zA-Z]{1,20}$, immutable after create)
+    //   - assignmentText: string (required, 10..600 chars, immutable after create)
+    //   - uid: string (required, must equal request.auth.uid on create, immutable after create)
+    //   - status: string (required, 'pending' on create; admin may update to 'approved', 'rejected', or 'pending')
+    //   - createdAt: int (required, > 0, immutable after create)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (('admin' in request.auth.token && request.auth.token.admin == true) ||
+         exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidSubmission(data) {
+      return hasOnlyAllowedFields([
+          'title',
+          'producers',
+          'productionCompany',
+          'youtubeId',
+          'missionCode',
+          'assignmentText',
+          'uid',
+          'status',
+          'createdAt'
+        ]) &&
+        hasRequiredFields([
+          'title',
+          'producers',
+          'productionCompany',
+          'youtubeId',
+          'missionCode',
+          'assignmentText',
+          'uid',
+          'status',
+          'createdAt'
+        ]) &&
+        data.title is string &&
+        data.title.size() >= 1 &&
+        data.title.size() <= 120 &&
+        data.producers is string &&
+        data.producers.size() >= 1 &&
+        data.producers.size() <= 160 &&
+        data.productionCompany is string &&
+        data.productionCompany.size() >= 0 &&
+        data.productionCompany.size() <= 120 &&
+        data.youtubeId is string &&
+        data.youtubeId.matches('^[a-zA-Z0-9_-]{11}$') &&
+        data.missionCode is string &&
+        data.missionCode.matches('^TC1-[0-9a-zA-Z]{1,20}$') &&
+        data.assignmentText is string &&
+        data.assignmentText.size() >= 10 &&
+        data.assignmentText.size() <= 600 &&
+        data.uid is string &&
+        data.uid.size() >= 1 &&
+        data.uid.size() <= 128 &&
+        data.status in ['pending', 'approved', 'rejected'] &&
+        data.createdAt is int &&
+        data.createdAt > 0;
+    }
+
+    function isValidSubmissionStatusUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']) &&
+        request.resource.data.status in ['approved', 'rejected', 'pending'];
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    match /admins/{uid} {
+      allow get: if isOwner(uid);
+      allow list, create, update, delete: if false;
+    }
+
+    match /submissions/{submissionId} {
+      allow read: if resource.data.status == 'approved' ||
+        isDocOwner() ||
+        isAdmin();
+
+      allow create: if isAuthenticated() &&
+        isValidSubmission(request.resource.data) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.status == 'pending';
+
+      allow update: if isAdmin() &&
+        isValidSubmission(request.resource.data) &&
+        isValidSubmissionStatusUpdate();
+
+      allow delete: if isAdmin() ||
+        (isDocOwner() && resource.data.status == 'pending');
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
