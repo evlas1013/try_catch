@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AboutView } from './components/AboutView';
+import { AdminQueueView } from './components/AdminQueueView';
 import { FilmArchive } from './components/FilmArchive';
 import { Header, type ActiveView } from './components/Header';
 import { MissionGenerator } from './components/MissionGenerator';
+import { SubmitFilmView } from './components/SubmitFilmView';
+import { AuthProvider } from './context/AuthContext';
 import {
   GENRES,
   JOBS,
@@ -178,52 +181,60 @@ export function App() {
   };
 
   return (
-    <div className="app-shell">
-      <Header activeView={activeView} onNavigate={setActiveView} />
+    <AuthProvider>
+      <div className="app-shell">
+        <Header activeView={activeView} onNavigate={setActiveView} />
 
-      <main className="main-content">
-        {activeView === 'generator' && (
-          <MissionGenerator
-            mission={currentMission}
-            officialMission={officialMission}
-            mode={mode}
-            history={history}
-            filters={filters}
-            locks={locks}
-            onModeChange={setMode}
-            onFiltersChange={handleFiltersChange}
-            onToggleLock={handleToggleLock}
-            onDialStep={handleDialStep}
-            onResetLocks={handleResetLocks}
-            onRegenerate={handleRegenerate}
-            onAcceptOfficial={handleAcceptOfficial}
-            onForfeitOfficial={handleForfeitOfficial}
-            onSelectHistory={handleSelectHistory}
-          />
-        )}
+        <main className="main-content">
+          {activeView === 'generator' && (
+            <MissionGenerator
+              mission={currentMission}
+              officialMission={officialMission}
+              mode={mode}
+              history={history}
+              filters={filters}
+              locks={locks}
+              onModeChange={setMode}
+              onFiltersChange={handleFiltersChange}
+              onToggleLock={handleToggleLock}
+              onDialStep={handleDialStep}
+              onResetLocks={handleResetLocks}
+              onRegenerate={handleRegenerate}
+              onAcceptOfficial={handleAcceptOfficial}
+              onForfeitOfficial={handleForfeitOfficial}
+              onSelectHistory={handleSelectHistory}
+            />
+          )}
 
-        {activeView === 'archive' && (
-          <FilmArchive onLoadMissionCode={handleLoadMissionCode} />
-        )}
+          {activeView === 'archive' && (
+            <FilmArchive onLoadMissionCode={handleLoadMissionCode} />
+          )}
 
-        {activeView === 'about' && (
-          <AboutView onStartGenerating={() => setActiveView('generator')} />
-        )}
-      </main>
+          {activeView === 'submit' && (
+            <SubmitFilmView currentMission={currentMission} officialMission={officialMission} />
+          )}
 
-      <footer className="site-footer">
-        <div className="footer-inner">
-          <span className="mono-brand">
-            <span className="syntax-try">try</span>-<span className="syntax-catch">catch</span>
-            &#123;films&#125;;
-          </span>
-          <span className="footer-dot" aria-hidden="true">
-            ·
-          </span>
-          <span>Random filmmaking prompts &amp; 4K title slates.</span>
-        </div>
-      </footer>
-    </div>
+          {activeView === 'about' && (
+            <AboutView onStartGenerating={() => setActiveView('generator')} />
+          )}
+
+          {activeView === 'admin' && <AdminQueueView />}
+        </main>
+
+        <footer className="site-footer">
+          <div className="footer-inner">
+            <span className="mono-brand">
+              <span className="syntax-try">try</span>-<span className="syntax-catch">catch</span>
+              &#123;films&#125;;
+            </span>
+            <span className="footer-dot" aria-hidden="true">
+              ·
+            </span>
+            <span>Random filmmaking prompts &amp; 4K title slates.</span>
+          </div>
+        </footer>
+      </div>
+    </AuthProvider>
   );
 }
 
